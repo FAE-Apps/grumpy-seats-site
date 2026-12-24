@@ -157,6 +157,8 @@ h1,h2,h3,p{margin:0}
 #game.plane.night{--sky:#22357F}#game.wedding.night{--sky:#4B2A78;--seat:#FF9DC4;--seat2:#C4587F;--seat3:#FFD3E4}#game.cinema.night{--sky:#123B4A;--seat:#20A39E;--seat2:#0F6E6B;--seat3:#6ADBD3}#game.night .ttl{color:#fff;text-shadow:0 2px 0 #0005}
 #app[data-style=mint] #game{--seat:#2FBF9B;--seat2:#178468;--seat3:#8CEBD2}#app[data-style=candy] #game{--seat:#FF7EB6;--seat2:#C9457F;--seat3:#FFC2DD}#app[data-style=gold] #game{--seat:#FFC928;--seat2:#C98200;--seat3:#FFEB99}
 .demo #coins,.demo #fc{display:none}.demo .top{justify-content:space-between}
+@media (max-height:640px){.win p{margin-bottom:4px}.win h2{margin-bottom:4px}.win .run{padding:6px 12px;margin-bottom:5px}}
+@media (max-height:700px){.win .crowd{display:none}.win h2{font-size:29px}}
 </style>
 </head>
 <body>
@@ -177,7 +179,7 @@ h1,h2,h3,p{margin:0}
     <div id="stage"><svg id="scene" class="scn" width="100%" height="100%" aria-hidden="true"></svg><div id="board"></div></div>
     <div id="say" aria-live="polite"></div>
     <div id="tray"></div>
-    <div class="tools"><button class="btn wht" id="undo" data-act="undo" data-ic="undo" aria-label="Undo"></button><button class="btn wht" data-act="restart" data-ic="redo">Restart</button><button class="btn blu" id="hint" data-act="hint"></button></div>
+    <div class="tools"><button class="btn wht" id="undo" data-act="undo" data-ic="undo" aria-label="Undo"></button><button class="btn wht" id="redo" data-act="restart" data-ic="redo">Restart</button><button class="btn blu" id="hint" data-act="hint"></button></div>
     <div id="hand"></div>
   </section>
   <section class="screen page" id="levels"><div class="hd"><button class="ic" data-act="home" data-ic="back" aria-label="Home"></button><span>Levels</span></div><div class="scr"></div></section>
@@ -1194,7 +1196,7 @@ function draw(fx = {}) {
   $('#pat').innerHTML = [0, 1, 2].map(i => `<span class="${i < G.left ? '' : 'off'}">${i < G.left ? I.calm : I.mad}</span>`).join(''); $('#pat').setAttribute('aria-label', `Patience ${G.left} of 3`);
   $('#ttl').innerHTML = `${G.daily != null ? 'Daily' : 'Level ' + (G.i + 1)}<small>${chapter()}${hard(L) ? '<span class="hard">Hard</span>' : ''}</small>`;
   $('#hint').innerHTML = `${I.bulb}${G.peek > 0 ? `Rules <span class="n">${Math.ceil(G.peek)}s</span>` : `Hint <span class="n">${I.coin}${fmt(store.coins)}</span>`}`; $('#hint').setAttribute('aria-label', `Hints. ${store.coins} coins`);
-  $('#undo').disabled = !G.hist.length; talk(); if (key) { const e = $('#game ' + key); if (e) e.focus({ preventScroll: true }); }
+  $('#undo').disabled = !G.hist.length; $('#redo').disabled = !G.occ.some((o, i) => o >= 0 && P[o].at == null); talk(); if (key) { const e = $('#game ' + key); if (e) e.focus({ preventScroll: true }); }
 }
 function talk() {
   const el = $('#say'), P = G.L.p; let h, c = '';
@@ -1255,7 +1257,7 @@ function win() {
 }
 function winBox(first) {
   const { s, earn, gift, day, doubled, pro, fresh } = G.res, t = G.L.v.t, end = G.daily == null && G.i === LEVELS.length - 1, crowd = [...new Set(G.L.p.map(p => p.s))].slice(0, 5), x2 = ADS() && earn && !pro && !doubled, news = G.daily == null && fresh && G.i + 1 === CONFIG.dailyAfter && !DEMO, double = x2 ? `<button class="btn yel two" data-act="adX2">Double your coins<small>${store.pro ? 'First Class: on the house' : `Watch an ad for ${fmt(earn)} more`}</small></button>` : '', bell = G.daily != null && N && N.LocalNotifications && !store.remind && !store.noRemind;
-  modal(`<div class="win ${first ? '' : 'still'}"><h2>${end ? 'You seated them all!' : { plane: 'Wheels up!', cinema: 'Roll the film!', wedding: 'Cut the cake!' }[t]}</h2><div class="stars" role="img" aria-label="${s} of 3 stars">${[1, 2, 3].map(q => I.star(s >= q)).join('')}</div><div class="crowd">${crowd.map(k => Art.animal(k, 'happy')).join('')}</div><p>${s === 3 ? 'Not one growl. Suspicious.' : G.growls === 1 ? 'One growl. We have all been there.' : G.growls + ' growls. Nobody bit anyone.'}</p>${news ? '<p><em>The daily puzzle is open!</em> A new one every day.</p>' : ''}${earn ? `<div class="earn" role="img" aria-label="${earn * (doubled ? 2 : 1)} coins earned">${I.coin}<b>+${fmt(earn * (doubled ? 2 : 1))}</b>${doubled ? '<small>Doubled!</small>' : pro ? '<small>First Class x2</small>' : ''}</div>` : ''}${store.run ? runBar(gift * (pro ? 2 : 1)) : ''}${G.daily != null ? `<p>${I.fire.replace('<svg', '<svg style="width:22px;vertical-align:-5px"')} ${store.streak} day streak${day > CONFIG.coins.daily ? '. <em>Weekly bonus!</em>' : ''}${G.sick ? '. You missed a day. Linda signed your sick note.' : ''}</p>` : ''}
+  modal(`<div class="win ${first ? '' : 'still'}"><h2>${end ? 'You seated them all!' : { plane: 'Wheels up!', cinema: 'Roll the film!', wedding: 'Cut the cake!' }[t]}</h2><div class="stars" role="img" aria-label="${s} of 3 stars">${[1, 2, 3].map(q => I.star(s >= q)).join('')}</div><div class="crowd">${crowd.map(k => Art.animal(k, 'happy')).join('')}</div><p>${s === 3 ? 'Not one growl. Suspicious.' : G.growls === 1 ? 'One growl. We have all been there.' : G.growls + ' growls. Nobody bit anyone.'}</p>${news ? '<p><em>The daily puzzle is open!</em> A new one every day.</p>' : ''}${earn ? `<div class="earn" role="img" aria-label="${earn * (doubled ? 2 : 1)} coins earned">${I.coin}<b>+${fmt(earn * (doubled ? 2 : 1))}</b>${doubled ? '<small>Doubled!</small>' : pro ? '<small>First Class x2</small>' : ''}</div>` : ''}${store.run ? runBar(gift * (pro ? 2 : 1)) : ''}${G.daily != null ? `<p>${I.fire.replace('<svg', '<svg style="width:22px;vertical-align:-5px"')} ${store.streak} day streak${day > CONFIG.coins.daily ? '. <em>Weekly bonus!</em>' : ''}${G.sick ? '. Sick note accepted.' : ''}</p>` : ''}
     ${G.daily != null ? `${bell ? '<button class="btn yel" data-act="bell">Remind me tomorrow</button>' : ''}<button class="btn blu" data-act="share">${N ? 'Share result' : 'Copy result'}</button><button class="btn" data-act="home">Home</button>${double}` : `${end ? '<button class="btn" data-act="levels">Chase the stars</button>' : '<button class="btn" data-act="next">Next</button>'}${double}${s < 3 ? '<button class="btn wht" data-act="again">Try for 3 stars</button>' : ''}`}</div>`, 1);
 }
 // good-mood streak: levels won in a row without a brawl
