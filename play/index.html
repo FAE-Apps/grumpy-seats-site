@@ -845,7 +845,7 @@ const Usage = (() => {
   }
   return {
     log: [], // last events, for tests
-    get id() { return id; },
+    get id() { return id; }, make() { if (on() && !id) { id = uuid(); keep(); } return id; },
     track(name, props = {}) {
       if (!EVENTS.includes(name)) return; const p = {}; for (const k in props) if (PROPS[k] && PROPS[k](props[k])) p[k] = props[k];
       this.log.push([name, p]); if (this.log.length > 200) this.log.shift();
@@ -933,7 +933,7 @@ const Shop = (() => {
         await this.load();
       } catch (e) { }
     },
-    link() { if (N && ok && store.asked && store.usage && Usage.id) N.Purchases.setAttributes({ $posthogUserId: Usage.id }).catch(() => { }); },
+    link() { if (N && ok && store.asked && store.usage) N.Purchases.setAttributes({ $posthogUserId: Usage.make() }).catch(() => { }); },
     unlink() { if (N && ok) N.Purchases.setAttributes({ $posthogUserId: '' }).catch(() => { }); }, // sharing turned off: later purchases no longer carry the usage ID
     async prices() { if (!ok) await this.init(); else await this.load(); return pk; },
     async load() { try { const o = await withTimeout(N.Purchases.getOfferings(), 10000); for (const p of (o.current ? o.current.availablePackages : [])) { if (p.product.identifier === CONFIG.products.pro) pk.pro = p; for (const k in CONFIG.packs) if (p.product.identifier === CONFIG.packs[k].id) pk[k] = p; } } catch (e) { } return pk; },
